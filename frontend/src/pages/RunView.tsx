@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRun, useSuggestions } from '../api/hooks'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
@@ -32,7 +33,7 @@ export default function RunView() {
     es.addEventListener('completed', () => { qc.invalidateQueries({ queryKey: ['run', runId] }); es.close() })
     es.addEventListener('error', () => { qc.invalidateQueries({ queryKey: ['run', runId] }); es.close() })
     return () => es.close()
-  }, [runId, run?.status])
+  }, [runId, run?.status, qc])
 
   async function handleSuggest() {
     if (!run) return
@@ -42,85 +43,114 @@ export default function RunView() {
   }
 
   if (isLoading) return <div className="flex items-center justify-center h-64"><LoadingSpinner size={8} /></div>
-  if (!run) return <div className="p-8 text-red-500">Run not found.</div>
+  if (!run) return <div className="p-8 text-orange-400">Run not found.</div>
 
   const pct = progress ? Math.round((progress.completed / progress.total) * 100) : null
   const isLive = run.status === 'running' || run.status === 'pending'
 
   return (
-    <div className="p-8 relative">
-      <p className="text-xs text-slate-400 dark:text-slate-500 mb-4">
-        <Link to="/" className="hover:text-indigo-500">Dashboard</Link>
-        {' / '}
-        <Link to={`/tasks/${run.task_id}`} className="hover:text-indigo-500 text-slate-500 dark:text-slate-400">Task #{run.task_id}</Link>
-        {' / '}
-        <span className="text-slate-600 dark:text-slate-400">Run #{run.id}</span>
-      </p>
-
-      <div className="flex items-start justify-between mb-5">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Run #{run.id}</h1>
-            <StatusBadge status={run.status} />
-          </div>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-            Triggered {new Date(run.triggered_at).toLocaleString()}
-            {run.completed_at && ` · Completed ${new Date(run.completed_at).toLocaleString()}`}
-          </p>
+    <div className="p-6 max-w-7xl mx-auto">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mb-6"
+      >
+        <div className="flex items-center gap-2 mb-1">
+          <span className="text-indigo-400">✦</span>
+          <h1 className="text-2xl font-bold gradient-text">Run #{run.id}</h1>
+          <StatusBadge status={run.status} />
         </div>
-      </div>
+        <p className="text-xs text-slate-500 mt-1">
+          Triggered {new Date(run.triggered_at).toLocaleString()}
+          {run.completed_at && ` · Completed ${new Date(run.completed_at).toLocaleString()}`}
+        </p>
+      </motion.div>
 
+      {/* Live progress bar */}
       {isLive && (
-        <div className="mb-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass rounded-xl p-4 mb-6"
+        >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-slate-600 dark:text-slate-400">
+            <span className="text-sm text-slate-300 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
               {progress ? `${progress.completed} / ${progress.total} completed` : 'Waiting to start…'}
             </span>
-            {pct !== null && <span className="text-sm font-medium text-indigo-600 dark:text-indigo-400">{pct}%</span>}
+            {pct !== null && (
+              <span className="text-sm font-bold text-indigo-400">{pct}%</span>
+            )}
           </div>
-          <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2">
-            <div className="bg-indigo-600 h-2 rounded-full transition-all duration-300" style={{ width: `${pct ?? 0}%` }} />
+          <div className="w-full rounded-full h-1.5" style={{ background: 'rgba(30,41,59,0.8)' }}>
+            <motion.div
+              className="h-1.5 rounded-full"
+              style={{ background: 'linear-gradient(90deg, #6366f1, #8b5cf6)' }}
+              animate={{ width: `${pct ?? 0}%` }}
+              transition={{ duration: 0.4 }}
+            />
           </div>
           {progress?.current && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-              Evaluating {progress.current.variant} × {progress.current.model}…
+            <p className="text-xs text-slate-500 mt-2">
+              Evaluating <span className="text-indigo-400">{progress.current.variant}</span> × <span className="text-purple-400">{progress.current.model}</span>…
             </p>
           )}
-        </div>
+        </motion.div>
       )}
 
+      {/* Regression banner */}
       {run.regression_detected && (
-        <div className="mb-6 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-700 rounded-xl px-5 py-4 flex items-center justify-between">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="mb-6 rounded-xl px-5 py-4 flex items-center justify-between"
+          style={{ background: 'rgba(251,146,60,0.08)', border: '1px solid rgba(251,146,60,0.25)' }}
+        >
           <div>
-            <p className="text-sm font-semibold text-orange-800 dark:text-orange-300">⚠ Regression Detected</p>
-            <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
+            <p className="text-sm font-semibold text-orange-300">⚠ Regression Detected</p>
+            <p className="text-xs text-slate-500 mt-0.5">
               Accuracy dropped vs run #{run.previous_run_id} on {run.regression_affected.length} variant(s).
             </p>
           </div>
-          <button onClick={handleSuggest}
-            className="bg-orange-600 hover:bg-orange-500 text-white text-xs font-medium px-3 py-2 rounded-lg transition-colors">
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={handleSuggest}
+            className="text-xs font-medium px-3 py-2 rounded-lg transition-all"
+            style={{ background: 'rgba(251,146,60,0.2)', color: '#fb923c', border: '1px solid rgba(251,146,60,0.3)' }}
+          >
             Suggest Rewrites
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       )}
 
+      {/* Scorecards */}
       {run.scorecards.length > 0 && (
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-4 mb-6">
-          <div className="xl:col-span-2"><ScorecardRadar scorecards={run.scorecards} /></div>
-          <div className="xl:col-span-3"><ScorecardTable scorecards={run.scorecards} /></div>
+          <div className="xl:col-span-2">
+            <ScorecardRadar scorecards={run.scorecards} />
+          </div>
+          <div className="xl:col-span-3">
+            <ScorecardTable scorecards={run.scorecards} />
+          </div>
         </div>
       )}
 
+      {/* Test case results */}
       {run.results.length > 0 && (
         <div>
-          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 mb-3">Test Case Results</h2>
+          <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wide mb-3">
+            Test Case Results
+          </h2>
           <TestCaseList results={run.results} />
         </div>
       )}
 
+      {/* Suggestions overlay */}
       {showSuggestions && (
         <>
-          <div className="fixed inset-0 bg-black/20 dark:bg-black/40 z-40" onClick={() => setShowSuggestions(false)} />
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40" onClick={() => setShowSuggestions(false)} />
           <SuggestionsPanel
             suggestions={suggest.data ?? []}
             loading={suggest.isPending}

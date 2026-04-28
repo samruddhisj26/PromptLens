@@ -17,10 +17,9 @@ const AXES = [
   { key: 'token_cost_usd', label: 'Cost (inv)', hib: false },
 ]
 
-const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+const COLORS = ['#818cf8', '#34d399', '#fbbf24', '#fb923c', '#c084fc']
 
 function buildChartData(scorecards: Scorecard[]) {
-  // For each axis, collect all raw values to normalise
   const allVals: Record<string, number[]> = {}
   for (const ax of AXES) {
     allVals[ax.key] = scorecards
@@ -28,7 +27,6 @@ function buildChartData(scorecards: Scorecard[]) {
       .filter((v): v is number => v !== null)
   }
 
-  // chart data = one object per axis with a field per scorecard
   return AXES.map(ax => {
     const xs = allVals[ax.key]
     const min = xs.length ? Math.min(...xs) : 0
@@ -53,24 +51,40 @@ export default function ScorecardRadar({ scorecards }: Props) {
   const data = buildChartData(scorecards)
 
   return (
-    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-sm">
-      <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-4">Scorecard Radar</h3>
+    <div className="glass rounded-xl p-4">
+      <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">
+        Scorecard Radar
+      </h3>
       <ResponsiveContainer width="100%" height={280}>
-        <RadarChart cx="50%" cy="50%" outerRadius="75%" data={data}>
-          <PolarGrid stroke="#e2e8f0" />
-          <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: 'currentColor' }} className="text-slate-500 dark:text-slate-400" />
+        <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
+          <PolarGrid stroke="rgba(148,163,184,0.1)" />
+          <PolarAngleAxis
+            dataKey="axis"
+            tick={{ fontSize: 10, fill: '#64748b' }}
+          />
           {scorecards.map((sc, i) => (
             <Radar
               key={sc.id}
-              name={`v${sc.variant_id}/${sc.model.replace('claude-', '')}`}
+              name={`v${sc.variant_id}/${sc.model.replace('claude-3-', '').replace('claude-', '')}`}
               dataKey={`sc_${i}`}
               stroke={COLORS[i % COLORS.length]}
               fill={COLORS[i % COLORS.length]}
-              fillOpacity={0.15}
+              fillOpacity={0.12}
+              strokeWidth={1.5}
             />
           ))}
-          <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Tooltip />
+          <Legend
+            wrapperStyle={{ fontSize: 10, color: '#64748b' }}
+          />
+          <Tooltip
+            contentStyle={{
+              background: 'rgba(8,15,26,0.9)',
+              border: '1px solid rgba(148,163,184,0.15)',
+              borderRadius: '8px',
+              fontSize: '11px',
+              color: '#cbd5e1',
+            }}
+          />
         </RadarChart>
       </ResponsiveContainer>
     </div>

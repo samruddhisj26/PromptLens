@@ -16,6 +16,16 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })
 }
 
+function AccuracyCell({ acc }: { acc: number | null }) {
+  if (acc === null) return <span className="text-slate-600">—</span>
+  const color = acc >= 0.75 ? '#34d399' : acc >= 0.5 ? '#fbbf24' : '#fb923c'
+  return (
+    <span className="font-mono text-sm font-semibold" style={{ color }}>
+      {(acc * 100).toFixed(1)}%
+    </span>
+  )
+}
+
 export default function RunHistoryTab({ taskId }: Props) {
   const { data: runs = [], isLoading } = useHistory(taskId)
 
@@ -23,34 +33,42 @@ export default function RunHistoryTab({ taskId }: Props) {
   if (!runs.length) return <EmptyState icon="🏃" message="No runs yet — trigger one from above." />
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+    <div className="glass rounded-xl overflow-hidden">
       <table className="w-full text-sm">
         <thead>
-          <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          <tr
+            className="text-xs text-slate-500 uppercase tracking-wider"
+            style={{ borderBottom: '1px solid rgba(148,163,184,0.08)', background: 'rgba(2,6,23,0.4)' }}
+          >
             <th className="text-left px-4 py-3">Run</th>
             <th className="text-left px-4 py-3">Status</th>
             <th className="text-left px-4 py-3">Triggered</th>
             <th className="text-right px-4 py-3">Avg Accuracy</th>
-            <th className="text-right px-4 py-3">Details</th>
+            <th className="text-right px-4 py-3"></th>
           </tr>
         </thead>
         <tbody>
           {runs.map((r, i) => {
             const acc = avgAccuracy(r.scorecards)
             return (
-              <tr key={r.id} className={i % 2 === 1 ? 'bg-slate-50 dark:bg-slate-800/50' : 'bg-white dark:bg-slate-800'}>
-                <td className="px-4 py-3 text-slate-700 dark:text-slate-300 font-medium">#{r.id}</td>
+              <tr
+                key={r.id}
+                style={{
+                  borderBottom: i < runs.length - 1 ? '1px solid rgba(148,163,184,0.05)' : 'none',
+                  background: i % 2 === 1 ? 'rgba(15,23,42,0.3)' : 'transparent',
+                }}
+              >
+                <td className="px-4 py-3 text-slate-300 font-medium">#{r.id}</td>
                 <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                <td className="px-4 py-3 text-slate-500 dark:text-slate-400 text-xs">{fmtDate(r.triggered_at)}</td>
-                <td className="px-4 py-3 text-right font-mono text-sm">
-                  {acc !== null ? (
-                    <span className={acc >= 0.8 ? 'text-green-600 dark:text-green-400' : acc >= 0.5 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'}>
-                      {(acc * 100).toFixed(1)}%
-                    </span>
-                  ) : '—'}
+                <td className="px-4 py-3 text-slate-500 text-xs">{fmtDate(r.triggered_at)}</td>
+                <td className="px-4 py-3 text-right">
+                  <AccuracyCell acc={acc} />
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Link to={`/runs/${r.id}`} className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
+                  <Link
+                    to={`/runs/${r.id}`}
+                    className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                  >
                     View →
                   </Link>
                 </td>

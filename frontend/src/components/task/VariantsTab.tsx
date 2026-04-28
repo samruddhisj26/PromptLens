@@ -21,32 +21,55 @@ function VariantCard({
   }
 
   return (
-    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 shadow-sm">
+    <div className="glass rounded-xl p-5">
       <div className="flex items-start justify-between mb-3">
-        <div>
-          <span className="font-medium text-slate-900 dark:text-slate-100 text-sm">{v.name}</span>
-          <span className="ml-2 text-xs bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded">v{v.version}</span>
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-slate-200 text-sm">{v.name}</span>
+          <span
+            className="text-xs px-1.5 py-0.5 rounded font-mono"
+            style={{ background: 'rgba(99,102,241,0.12)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.2)' }}
+          >
+            v{v.version}
+          </span>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => setEditing(!editing)} className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
+        <div className="flex gap-3">
+          <button
+            onClick={() => setEditing(!editing)}
+            className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+          >
             {editing ? 'Cancel' : 'Edit'}
           </button>
-          <button onClick={() => del.mutateAsync(v.id)} className="text-xs text-red-500 hover:underline">Delete</button>
+          <button
+            onClick={() => del.mutateAsync(v.id)}
+            className="text-xs text-slate-600 hover:text-orange-400 transition-colors"
+          >
+            Delete
+          </button>
         </div>
       </div>
       {editing ? (
         <div>
           <textarea
-            className="w-full font-mono text-xs border border-slate-300 dark:border-slate-600 rounded-lg p-3 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            rows={6} value={text} onChange={e => setText(e.target.value)}
+            className="w-full font-mono text-xs rounded-lg p-3 text-slate-200 focus:outline-none resize-none"
+            style={{ background: 'rgba(2,6,23,0.7)', border: '1px solid rgba(99,102,241,0.3)' }}
+            rows={6}
+            value={text}
+            onChange={e => setText(e.target.value)}
           />
-          <button onClick={save} disabled={update.isPending}
-            className="mt-2 text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg disabled:opacity-50">
+          <button
+            onClick={save}
+            disabled={update.isPending}
+            className="mt-2 text-xs px-3 py-1.5 rounded-lg disabled:opacity-50 transition-all"
+            style={{ background: 'rgba(99,102,241,0.2)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.3)' }}
+          >
             Save as new version
           </button>
         </div>
       ) : (
-        <pre className="font-mono text-xs bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-lg p-3 whitespace-pre-wrap break-words text-slate-700 dark:text-slate-300 line-clamp-4">
+        <pre
+          className="font-mono text-xs rounded-lg p-3 whitespace-pre-wrap break-words text-slate-400 line-clamp-5"
+          style={{ background: 'rgba(2,6,23,0.5)', border: '1px solid rgba(148,163,184,0.06)' }}
+        >
           {v.template_text}
         </pre>
       )}
@@ -68,7 +91,8 @@ export default function VariantsTab({ taskId }: Props) {
   }
 
   const active = variants.filter(v => v.is_active)
-  const inputCls = "w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+  const inputCls = "w-full rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none transition-colors"
+  const inputStyle = { background: 'rgba(2,6,23,0.7)', border: '1px solid rgba(148,163,184,0.12)' }
 
   return (
     <div>
@@ -80,19 +104,48 @@ export default function VariantsTab({ taskId }: Props) {
       </div>
 
       {adding ? (
-        <div className="bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-xl p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">New Variant</p>
-          <input className={`${inputCls} mb-3`} placeholder="Variant name" value={newName} onChange={e => setNewName(e.target.value)} />
-          <textarea className={`${inputCls} font-mono text-xs`} rows={5} value={newText} onChange={e => setNewText(e.target.value)} />
-          <div className="flex gap-2 mt-3">
-            <button onClick={handleAdd} disabled={create.isPending}
-              className="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg disabled:opacity-50">Add Variant</button>
-            <button onClick={() => setAdding(false)} className="text-xs text-slate-500 dark:text-slate-400">Cancel</button>
+        <div
+          className="rounded-xl p-5"
+          style={{ background: 'rgba(99,102,241,0.06)', border: '1px solid rgba(99,102,241,0.25)' }}
+        >
+          <p className="text-sm font-medium text-slate-300 mb-3">New Variant</p>
+          <input
+            className={`${inputCls} mb-3`}
+            style={inputStyle}
+            placeholder="Variant name"
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+          />
+          <textarea
+            className={`${inputCls} font-mono text-xs`}
+            style={inputStyle}
+            rows={5}
+            value={newText}
+            onChange={e => setNewText(e.target.value)}
+          />
+          <div className="flex gap-3 mt-3">
+            <button
+              onClick={handleAdd}
+              disabled={create.isPending}
+              className="text-xs px-3 py-1.5 rounded-lg disabled:opacity-50 transition-all"
+              style={{ background: 'rgba(99,102,241,0.2)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.3)' }}
+            >
+              Add Variant
+            </button>
+            <button
+              onClick={() => setAdding(false)}
+              className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       ) : (
-        <button onClick={() => setAdding(true)}
-          className="w-full border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500 text-slate-400 dark:text-slate-500 hover:text-indigo-500 rounded-xl p-5 text-sm transition-colors">
+        <button
+          onClick={() => setAdding(true)}
+          className="w-full rounded-xl p-5 text-sm text-slate-600 hover:text-indigo-400 transition-all"
+          style={{ border: '2px dashed rgba(148,163,184,0.15)' }}
+        >
           + Add Variant
         </button>
       )}

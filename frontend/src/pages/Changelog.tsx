@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { useHistory, useTask } from '../api/hooks'
 import type { RunSummary, Scorecard } from '../api/types'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
@@ -15,25 +16,30 @@ const METRICS: { key: keyof Scorecard; label: string; hib: boolean; fmt: (v: num
 
 function avgMetric(scorecards: Scorecard[], key: keyof Scorecard): number | null {
   const vals = scorecards
-    .map(s => (s as any)[key] as number | null)
+    .map(s => (s as unknown as Record<string, unknown>)[key as string] as number | null)
     .filter((v): v is number => v !== null)
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null
 }
 
 interface DeltaBadgeProps { delta: number | null; hib: boolean }
 function DeltaBadge({ delta, hib }: DeltaBadgeProps) {
-  if (delta === null) return <span className="text-slate-300 dark:text-slate-600 text-xs">—</span>
+  if (delta === null) return <span className="text-slate-600 text-xs">—</span>
   const improved = hib ? delta > 0.005 : delta < -0.005
   const regressed = hib ? delta < -0.005 : delta > 0.005
-  const cls = improved
-    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-    : regressed
-    ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-    : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'
   const sign = delta > 0 ? '+' : ''
-  return (
-    <span className={`inline-block text-xs font-mono px-1.5 py-0.5 rounded ${cls}`}>
+  if (improved) return (
+    <span className="inline-block text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: 'rgba(52,211,153,0.1)', color: '#34d399', border: '1px solid rgba(52,211,153,0.2)' }}>
       {sign}{delta.toFixed(3)}
+    </span>
+  )
+  if (regressed) return (
+    <span className="inline-block text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: 'rgba(251,146,60,0.1)', color: '#fb923c', border: '1px solid rgba(251,146,60,0.2)' }}>
+      {sign}{delta.toFixed(3)}
+    </span>
+  )
+  return (
+    <span className="inline-block text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: 'rgba(100,116,139,0.1)', color: '#64748b' }}>
+      Stable
     </span>
   )
 }
@@ -42,44 +48,53 @@ interface RunRowProps {
   run: RunSummary
   prev: RunSummary | null
   isRegressed: boolean
+  index: number
 }
-function RunRow({ run, prev, isRegressed }: RunRowProps) {
-  const border = isRegressed
-    ? 'border-l-4 border-l-red-400 dark:border-l-red-600'
-    : 'border-l-4 border-l-transparent'
-
+function RunRow({ run, prev, isRegressed, index }: RunRowProps) {
   return (
-    <div className={`bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden ${border}`}>
-      <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-slate-700">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.05 }}
+      className="glass rounded-xl overflow-hidden"
+      style={isRegressed ? { borderLeft: '3px solid rgba(251,146,60,0.6)' } : {}}
+    >
+      <div
+        className="flex items-center justify-between px-5 py-3"
+        style={{ borderBottom: '1px solid rgba(148,163,184,0.06)' }}
+      >
         <div className="flex items-center gap-3">
           <Link
             to={`/runs/${run.id}`}
-            className="font-semibold text-slate-900 dark:text-slate-100 text-sm hover:text-indigo-600 dark:hover:text-indigo-400"
+            className="font-semibold text-slate-200 text-sm hover:text-indigo-300 transition-colors"
           >
             Run #{run.id}
           </Link>
           <StatusBadge status={run.status} />
           {isRegressed && (
-            <span className="text-xs bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-2 py-0.5 rounded font-medium">
+            <span
+              className="text-xs px-2 py-0.5 rounded font-medium"
+              style={{ background: 'rgba(251,146,60,0.1)', color: '#fb923c', border: '1px solid rgba(251,146,60,0.25)' }}
+            >
               ⚠ Regression
             </span>
           )}
         </div>
-        <span className="text-xs text-slate-400 dark:text-slate-500">
+        <span className="text-xs text-slate-500">
           {new Date(run.triggered_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
         </span>
       </div>
 
       {run.scorecards.length > 0 && (
-        <div className="px-5 py-3 flex flex-wrap gap-4">
+        <div className="px-5 py-4 flex flex-wrap gap-6">
           {METRICS.map(m => {
             const cur = avgMetric(run.scorecards, m.key)
             const prv = prev ? avgMetric(prev.scorecards, m.key) : null
             const delta = cur !== null && prv !== null ? cur - prv : null
             return (
-              <div key={String(m.key)} className="flex flex-col gap-0.5 min-w-[80px]">
-                <span className="text-xs text-slate-400 dark:text-slate-500">{m.label}</span>
-                <span className="text-sm font-mono font-medium text-slate-800 dark:text-slate-200">
+              <div key={String(m.key)} className="flex flex-col gap-1 min-w-[80px]">
+                <span className="text-xs text-slate-500">{m.label}</span>
+                <span className="text-sm font-mono font-semibold text-slate-200">
                   {cur !== null ? m.fmt(cur) : '—'}
                 </span>
                 {prev && <DeltaBadge delta={delta} hib={m.hib} />}
@@ -88,7 +103,7 @@ function RunRow({ run, prev, isRegressed }: RunRowProps) {
           })}
         </div>
       )}
-    </div>
+    </motion.div>
   )
 }
 
@@ -108,31 +123,30 @@ export default function Changelog() {
   if (isLoading) return <div className="flex items-center justify-center h-64"><LoadingSpinner size={8} /></div>
 
   return (
-    <div className="p-8">
-      <p className="text-xs text-slate-400 dark:text-slate-500 mb-4">
-        <Link to="/" className="hover:text-indigo-500">Dashboard</Link>
-        {' / '}
-        <Link to={`/tasks/${taskId}`} className="hover:text-indigo-500 text-slate-500 dark:text-slate-400">
-          {task?.name ?? `Task #${taskId}`}
-        </Link>
-        {' / '}
-        <span className="text-slate-600 dark:text-slate-400">Changelog</span>
-      </p>
-
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Changelog</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {runs.length} run{runs.length !== 1 ? 's' : ''} · newest first
-          </p>
+    <div className="p-6 max-w-4xl mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mb-6"
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-indigo-400">✦</span>
+              <h1 className="text-2xl font-bold gradient-text">Changelog</h1>
+            </div>
+            <p className="text-sm text-slate-500">
+              {task?.name ?? `Task #${taskId}`} · {runs.length} run{runs.length !== 1 ? 's' : ''}, newest first
+            </p>
+          </div>
+          <Link
+            to={`/tasks/${taskId}`}
+            className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
+          >
+            ← Back to task
+          </Link>
         </div>
-        <Link
-          to={`/tasks/${taskId}`}
-          className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
-        >
-          ← Back to task
-        </Link>
-      </div>
+      </motion.div>
 
       {runs.length === 0 ? (
         <EmptyState icon="📋" message="No runs yet — trigger one to start tracking history." />
@@ -141,7 +155,7 @@ export default function Changelog() {
           {runs.map((run, i) => {
             const prev = runs[i + 1] ?? null
             const regressed = detectRegression(run, prev)
-            return <RunRow key={run.id} run={run} prev={prev} isRegressed={regressed} />
+            return <RunRow key={run.id} run={run} prev={prev} isRegressed={regressed} index={i} />
           })}
         </div>
       )}
